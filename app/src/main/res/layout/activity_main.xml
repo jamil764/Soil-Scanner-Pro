@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/background">
+
+    <!-- Header: Plant Clinics branding -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/primary"
+        android:orientation="vertical">
+
+        <!-- Top brand bar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="🌿 Plant Clinics"
+                android:textColor="@color/white"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="One Device.\nComplete Soil Insights.\nBetter Decisions."
+                android:textColor="#B3FFFFFF"
+                android:textSize="10sp"
+                android:gravity="end" />
+        </LinearLayout>
+
+        <!-- App title -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingBottom="8dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Soil Scanner Pro™"
+                android:textColor="@color/white"
+                android:textSize="26sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.05" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="MULTI-PARAMETER SOIL ANALYZER"
+                android:textColor="#B3FFFFFF"
+                android:textSize="10sp"
+                android:letterSpacing="0.1" />
+        </LinearLayout>
+
+        <!-- Connection status -->
+        <LinearLayout
+            android:id="@+id/statusBar"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:background="@color/disconnected"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <TextView
+                android:id="@+id/tvStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/no_device"
+                android:textColor="@color/white"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/btnConnect"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CONNECT"
+                android:textColor="@color/white"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:padding="4dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 4×2 grid of parameter tiles — full screen -->
+    <GridLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:columnCount="2"
+        android:rowCount="4">
+
+        <!-- Temp tile -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:background="@color/tile_temp"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="🌡  Temp\n°C" android:textColor="@color/white"
+                android:textSize="15sp" android:gravity="center"/>
+            <TextView android:id="@+id/tvTemp" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="--"
+                android:textColor="@color/white" android:textSize="42sp" android:textStyle="bold"/>
+        </LinearLayout>
+
+        <!-- MWC tile -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:background="@color/tile_moisture"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="💧  MWC\n%" android:textColor="@color/white"
+                android:textSize="15sp" android:gravity="center"/>
+            <TextView android:id="@+id/tvMoisture" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="--"
+                android:textColor="@color/white" android:textSize="42sp" android:textStyle="bold"/>
+        </LinearLayout>
+
+        <!-- EC tile -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:background="@color/tile_ec"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="⚡  EC\nµS/cm" android:textColor="@color/white"
+                android:textSize="15sp" android:gravity="center"/>
+            <TextView android:id="@+id/tvEC" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="--"
+                android:textColor="@color/white" android:textSize="42sp" android:textStyle="bold"/>
+        </LinearLayout>
+
+        <!-- pH tile -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:background="@color/tile_ph"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="🧪  PH\nPH" android:textColor="@color/white"
+                android:textSize="15sp" android:gravity="center"/>
+            <TextView android:id="@+id/tvPH" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="--"
+                android:textColor="@color/white" android:textSize="42sp" android:textStyle="bold"/>
+        </LinearLayout>
+
+        <!-- Nitrogen tile -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:background="@color/tile_nitrogen"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="🌿  Nitrogen\nmg/kg" android:textColor="@color/white"
+                android:textSize="15sp" android:gravity="center"/>
+            <TextView android:id="@+id/tvNitrogen" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="--"
+                android:textColor="@color/white" android:textSize="42sp" android:textStyle="bold"/>
+        </LinearLayout>
+
+        <!-- Phosphorus tile -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:background="@color/tile_phosphorus"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="🔬  Phosphorus\nmg/kg" android:textColor="@color/white"
+                android:textSize="15sp" android:gravity="center"/>
+            <TextView android:id="@+id/tvPhosphorus" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="--"
+                android:textColor="@color/white" android:textSize="42sp" android:textStyle="bold"/>
+        </LinearLayout>
+
+        <!-- Potassium tile -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:background="@color/tile_potassium"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="⚗️  Potassium\nmg/kg" android:textColor="@color/white"
+                android:textSize="15sp" android:gravity="center"/>
+            <TextView android:id="@+id/tvPotassium" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="--"
+                android:textColor="@color/white" android:textSize="42sp" android:textStyle="bold"/>
+        </LinearLayout>
+
+        <!-- Fertility tile -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_columnWeight="1"
+            android:layout_rowWeight="1"
+            android:background="@color/tile_fertility"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:padding="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="🌱  Fertility\nmg/kg" android:textColor="@color/white"
+                android:textSize="15sp" android:gravity="center"/>
+            <TextView android:id="@+id/tvFertility" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="--"
+                android:textColor="@color/white" android:textSize="42sp" android:textStyle="bold"/>
+        </LinearLayout>
+
+    </GridLayout>
+
+    <!-- Bottom buttons: SAVE DATA | VIEW DATA -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="@string/save_data"
+            android:textColor="@color/white"
+            android:textStyle="bold"
+            android:backgroundTint="@color/accent"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/btnViewData"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="@string/view_data"
+            android:textColor="@color/white"
+            android:textStyle="bold"
+            android:backgroundTint="@color/primary"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- Footer -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/footer"
+        android:textSize="10sp"
+        android:textColor="#888888"
+        android:gravity="center"
+        android:padding="4dp"
+        android:background="@color/background" />
+
+</LinearLayout>

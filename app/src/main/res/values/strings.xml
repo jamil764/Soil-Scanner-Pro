@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Soil Scanner Pro</string>
+    <string name="app_tagline">Multi-Parameter Soil Analyzer</string>
+    <string name="save_data">SAVE DATA</string>
+    <string name="view_data">VIEW DATA</string>
+    <string name="saved_data">View Data</string>
+    <string name="no_device">No USB sensor connected</string>
+    <string name="device_connected">✓ Sensor Connected</string>
+    <string name="device_disconnected">Sensor Disconnected — plug in OTG</string>
+    <string name="permission_denied">USB permission denied</string>
+    <string name="data_saved">Data saved successfully</string>
+    <string name="no_saved_data">No sampling records yet</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="export">EXPORT</string>
+    <string name="clear_all">CLEAR ALL</string>
+    <string name="time_filter">Time Filter</string>
+    <string name="sampling_name">Sampling Name</string>
+    <string name="enter_sampling_name">Enter sampling name (e.g. F1, lf4)</string>
+    <string name="save">SAVE</string>
+    <string name="about">About</string>
+    <string name="footer">Protecting Ecological Health, Cultivating Green Future [Version V1.0]</string>
+    <string name="about_text">Soil Scanner Pro v1.0\nMulti-Parameter Soil Analyzer\n\nPlant Clinics — We Care, Your Plants Thrive\n\nMeasures: Temperature, Moisture(Mass), Moisture(Relative), EC, pH, Nitrogen, Phosphorus, Potassium, Fertility</string>
+    <string name="sampling_records">Sampling Records</string>
+</resources>

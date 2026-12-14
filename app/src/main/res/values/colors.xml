@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1A237E</color>
+    <color name="primary_dark">#0D1B6E</color>
+    <color name="accent">#1565C0</color>
+    <color name="white">#FFFFFF</color>
+    <color name="background">#FFFFFF</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#CCCCCC</color>
+    <color name="divider">#E0E0E0</color>
+    <color name="connected">#388E3C</color>
+    <color name="disconnected">#D32F2F</color>
+    <!-- Exact tile colors from original app -->
+    <color name="tile_temp">#00BCD4</color>       <!-- Teal/Cyan -->
+    <color name="tile_moisture">#1565C0</color>   <!-- Blue -->
+    <color name="tile_ec">#7B1FA2</color>         <!-- Purple -->
+    <color name="tile_ph">#F57C00</color>         <!-- Orange -->
+    <color name="tile_nitrogen">#E91E8C</color>   <!-- Pink/Magenta -->
+    <color name="tile_phosphorus">#1E88E5</color> <!-- Light Blue -->
+    <color name="tile_potassium">#00BCD4</color>  <!-- Cyan -->
+    <color name="tile_fertility">#FF8A65</color>  <!-- Peach/Salmon -->
+    <!-- View Data screen -->
+    <color name="btn_clear">#E53935</color>
+    <color name="btn_export">#1565C0</color>
+    <color name="sampling_time">#00BCD4</color>
+</resources>
