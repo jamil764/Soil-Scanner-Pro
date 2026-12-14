@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace 'com.soilscannerpro'
-    compileSdk 34
+    compileSdk 33
 
     defaultConfig {
         applicationId "com.soilscannerpro"
         minSdk 21
-        targetSdk 34
+        targetSdk 33
         versionCode 1
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -34,7 +34,6 @@ android {
 
     buildFeatures {
         viewBinding true
-        dataBinding true
     }
 }
 
@@ -47,6 +46,5 @@ dependencies {
     implementation 'androidx.cardview:cardview:1.0.0'
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.7.0'
     implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.7.0'
-    implementation 'com.github.felHR85:UsbSerial:6.1.0'
     testImplementation 'junit:junit:4.13.2'
 }
