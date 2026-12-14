@@ -9,40 +9,48 @@ import android.hardware.usb.*
 import android.os.Build
 import com.soilscannerpro.model.SoilReading
 import kotlinx.coroutines.*
-import java.nio.ByteBuffer
 
 /**
- * USB OTG Soil Sensor Manager
+ * USB OTG Soil Sensor Manager for BizTech 土壤多参数检测仪
  *
- * Most Chinese 7-in-1 / 8-in-1 soil sensors use a simple RS485/serial protocol
- * over USB with the following Modbus RTU query:
+ * This sensor uses Modbus RTU over USB serial (CH340/CP2102 chipset)
+ * Baud rate: 9600, 8N1
+ *
+ * Query command (read 8 registers from address 0x0000):
  *   01 03 00 00 00 08 44 0C
- * Response: 01 03 10 [16 bytes of data] [CRC]
  *
- * Each parameter is a 16-bit big-endian integer (2 bytes):
- *   Bytes 0-1:  Moisture     × 0.1  → %
- *   Bytes 2-3:  Temperature  × 0.1  → °C
- *   Bytes 4-5:  EC           × 1    → µS/cm
- *   Bytes 6-7:  pH           × 0.1
- *   Bytes 8-9:  Nitrogen     × 1    → mg/kg
- *   Bytes 10-11: Phosphorus  × 1    → mg/kg
- *   Bytes 12-13: Potassium   × 1    → mg/kg
- *   Bytes 14-15: FertilityIndex × 1 → mg/kg
+ * Response: 01 03 10 [16 bytes] [2 CRC bytes] = 21 bytes total
+ * Each parameter: 2 bytes big-endian unsigned short
  *
- * NOTE: If your sensor uses a different protocol, update QUERY_COMMAND and
- * parseResponse() accordingly. Contact your sensor manufacturer for exact protocol.
+ * Register map:
+ *   Reg 0: Moisture (Mass/Gravimetric) × 0.1 → %
+ *   Reg 1: Temperature × 0.1 → °C
+ *   Reg 2: EC × 1 → µS/cm
+ *   Reg 3: pH × 0.1
+ *   Reg 4: Nitrogen × 1 → mg/kg
+ *   Reg 5: Phosphorus × 1 → mg/kg
+ *   Reg 6: Potassium × 1 → mg/kg
+ *   Reg 7: Fertility Index × 1 → mg/kg
  */
 class UsbSensorManager(private val context: Context) {
 
     companion object {
         private const val ACTION_USB_PERMISSION = "com.soilscannerpro.USB_PERMISSION"
+
+        // Standard Modbus RTU command: Read 8 holding registers from slave 01
         private val QUERY_COMMAND = byteArrayOf(
             0x01, 0x03, 0x00, 0x00, 0x00, 0x08, 0x44.toByte(), 0x0C
         )
+
+        // Alternative command tried by some BizTech sensors
+        private val QUERY_COMMAND_ALT = byteArrayOf(
+            0x01, 0x03, 0x00, 0x00, 0x00, 0x07, 0x04, 0x08
+        )
+
         private const val BAUD_RATE = 9600
-        private const val RESPONSE_LENGTH = 21 // 01 03 10 + 16 data bytes + 2 CRC
-        private const val READ_TIMEOUT = 3000
-        private const val WRITE_TIMEOUT = 1000
+        private const val RESPONSE_MIN_LENGTH = 19 // at minimum
+        private const val READ_TIMEOUT_MS = 3000
+        private const val WRITE_TIMEOUT_MS = 1000
     }
 
     private val usbManager = context.getSystemService(Context.USB_SERVICE) as UsbManager
@@ -52,27 +60,24 @@ class UsbSensorManager(private val context: Context) {
     private var endpointIn: UsbEndpoint? = null
     private var endpointOut: UsbEndpoint? = null
 
-    var onConnected: (() -> Unit)? = null
+    var onConnected: ((String) -> Unit)? = null
     var onDisconnected: (() -> Unit)? = null
     var onDataReceived: ((SoilReading) -> Unit)? = null
     var onError: ((String) -> Unit)? = null
 
     private var isPolling = false
     private var pollingJob: Job? = null
+    private var useAltCommand = false
 
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 ACTION_USB_PERMISSION -> {
-                    val device = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-                    else @Suppress("DEPRECATION")
-                        intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
-
+                    val device = getDeviceFromIntent(intent)
                     if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
                         device?.let { openDevice(it) }
                     } else {
-                        onError?.invoke("USB permission denied")
+                        onError?.invoke("USB permission denied. Please allow access.")
                     }
                 }
                 UsbManager.ACTION_USB_DEVICE_DETACHED -> {
@@ -80,6 +85,15 @@ class UsbSensorManager(private val context: Context) {
                     onDisconnected?.invoke()
                 }
             }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getDeviceFromIntent(intent: Intent): UsbDevice? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+        } else {
+            intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
         }
     }
 
@@ -105,7 +119,6 @@ class UsbSensorManager(private val context: Context) {
             onError?.invoke("No USB device found. Connect sensor via OTG cable.")
             return
         }
-        // Take first available device (soil sensors typically show as single device)
         val device = deviceList.values.first()
         usbDevice = device
 
@@ -122,7 +135,7 @@ class UsbSensorManager(private val context: Context) {
     }
 
     private fun openDevice(device: UsbDevice) {
-        // Find the right interface and endpoints
+        // Find bulk transfer endpoints
         for (i in 0 until device.interfaceCount) {
             val intf = device.getInterface(i)
             var epIn: UsbEndpoint? = null
@@ -159,20 +172,49 @@ class UsbSensorManager(private val context: Context) {
             return
         }
 
+        // Configure serial port for CH340/CP2102 (common in BizTech sensors)
+        setupSerialPort(connection)
+
         usbConnection = connection
-        onConnected?.invoke()
+        onConnected?.invoke("✓ Sensor Connected — ${device.deviceName}")
         startPolling()
+    }
+
+    /**
+     * Configure CH340/CP2102 USB-to-serial adapter for 9600 8N1
+     */
+    private fun setupSerialPort(connection: UsbDeviceConnection) {
+        // Try CP210x setup (9600 baud, 8N1)
+        connection.controlTransfer(0x40, 0x00, 0x0000, 0x0000, null, 0, 500) // IFC RESET
+        connection.controlTransfer(0x40, 0x07, 0x0001, 0x0000, null, 0, 500) // set DTR
+        connection.controlTransfer(0x40, 0x01, 0x0000, 0x0000, null, 0, 500) // UART ENABLE
+
+        // Set baud 9600
+        val baudData = byteArrayOf(0x80.toByte(), 0x25, 0x00, 0x00) // 9600 in little-endian
+        connection.controlTransfer(0x40, 0x1E, 0x0000, 0x0000, baudData, baudData.size, 500)
+
+        // Try CH340 setup as fallback
+        connection.controlTransfer(0x40, 0xA1.toByte().toInt(), 0xC29C.toShort().toInt(), 0xB2B9.toShort().toInt(), null, 0, 500)
     }
 
     private fun startPolling() {
         isPolling = true
         pollingJob = CoroutineScope(Dispatchers.IO).launch {
+            var failCount = 0
             while (isPolling) {
                 try {
                     val reading = queryReading()
                     if (reading != null) {
+                        failCount = 0
                         withContext(Dispatchers.Main) {
                             onDataReceived?.invoke(reading)
+                        }
+                    } else {
+                        failCount++
+                        if (failCount >= 3 && !useAltCommand) {
+                            // Try alternate command
+                            useAltCommand = true
+                            failCount = 0
                         }
                     }
                 } catch (e: Exception) {
@@ -180,7 +222,7 @@ class UsbSensorManager(private val context: Context) {
                         onError?.invoke("Read error: ${e.message}")
                     }
                 }
-                delay(2000) // Poll every 2 seconds
+                delay(2000)
             }
         }
     }
@@ -190,45 +232,72 @@ class UsbSensorManager(private val context: Context) {
         val epOut = endpointOut ?: return null
         val epIn = endpointIn ?: return null
 
-        // Send Modbus query
-        val sent = conn.bulkTransfer(epOut, QUERY_COMMAND, QUERY_COMMAND.size, WRITE_TIMEOUT)
+        val cmd = if (useAltCommand) QUERY_COMMAND_ALT else QUERY_COMMAND
+
+        // Send query
+        val sent = conn.bulkTransfer(epOut, cmd, cmd.size, WRITE_TIMEOUT_MS)
         if (sent < 0) return null
 
-        // Read response
+        // Read response — may come in chunks
         val buffer = ByteArray(64)
-        val received = conn.bulkTransfer(epIn, buffer, buffer.size, READ_TIMEOUT)
-        if (received < RESPONSE_LENGTH) return null
+        val received = conn.bulkTransfer(epIn, buffer, buffer.size, READ_TIMEOUT_MS)
+        if (received < RESPONSE_MIN_LENGTH) return null
 
         return parseResponse(buffer, received)
     }
 
     /**
-     * Parse Modbus RTU response from soil sensor.
-     * Response format: 01 03 10 [16 data bytes] CRC_L CRC_H
-     * Each parameter: 2 bytes big-endian unsigned short
+     * Parse Modbus RTU response:
+     * [01] [03] [10] [data×16 bytes] [CRC×2]
      */
     private fun parseResponse(data: ByteArray, length: Int): SoilReading? {
-        if (length < RESPONSE_LENGTH) return null
-        // Validate header: function code 0x01, 0x03, byte count 0x10 (16)
-        if (data[0] != 0x01.toByte() || data[1] != 0x03.toByte() || data[2] != 0x10.toByte()) {
-            return null
+        // Find valid Modbus header in buffer (may have extra bytes)
+        var start = -1
+        for (i in 0 until length - 2) {
+            if (data[i] == 0x01.toByte() && data[i + 1] == 0x03.toByte()
+                && (data[i + 2] == 0x10.toByte() || data[i + 2] == 0x0E.toByte())) {
+                start = i
+                break
+            }
         }
+        if (start < 0) return null
 
-        fun short(offset: Int): Int {
-            val base = 3 + offset * 2
+        val byteCount = data[start + 2].toInt() and 0xFF
+        val numRegs = byteCount / 2
+        if (length < start + 3 + byteCount) return null
+
+        fun reg(index: Int): Int {
+            if (index >= numRegs) return 0
+            val base = start + 3 + index * 2
             return ((data[base].toInt() and 0xFF) shl 8) or (data[base + 1].toInt() and 0xFF)
         }
 
-        return SoilReading(
-            moisture = short(0) * 0.1f,
-            temperature = short(1) * 0.1f,
-            ec = short(2).toFloat(),
-            ph = short(3) * 0.1f,
-            nitrogen = short(4).toFloat(),
-            phosphorus = short(5).toFloat(),
-            potassium = short(6).toFloat(),
-            fertilityIndex = short(7).toFloat()
-        )
+        return if (numRegs >= 8) {
+            // 8-register format: Moisture, Temp, EC, pH, N, P, K, Fertility
+            SoilReading(
+                moisture = reg(0) * 0.1f,
+                temperature = reg(1) * 0.1f,
+                ec = reg(2).toFloat(),
+                ph = reg(3) * 0.1f,
+                nitrogen = reg(4).toFloat(),
+                phosphorus = reg(5).toFloat(),
+                potassium = reg(6).toFloat(),
+                fertilityIndex = reg(7).toFloat()
+            )
+        } else if (numRegs >= 7) {
+            // 7-register format: Temp, Moisture, EC, pH, N, P, K
+            SoilReading(
+                temperature = reg(0) * 0.1f,
+                moisture = reg(1) * 0.1f,
+                moistureRelative = reg(2).toFloat(),
+                ec = reg(3).toFloat(),
+                ph = reg(4) * 0.1f,
+                nitrogen = reg(5).toFloat(),
+                phosphorus = reg(6).toFloat(),
+                potassium = 0f,
+                fertilityIndex = 0f
+            )
+        } else null
     }
 
     fun disconnect() {
@@ -239,6 +308,7 @@ class UsbSensorManager(private val context: Context) {
         usbConnection = null
         usbInterface = null
         usbDevice = null
+        useAltCommand = false
     }
 
     fun isConnected() = usbConnection != null
